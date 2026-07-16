@@ -20,7 +20,7 @@ export class Pyload implements INodeType {
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{$parameter["operation"]}}',
-		description: 'Control your pyLoad download manager through its API',
+		description: 'Query your pyLoad download manager through its API',
 		defaults: { name: 'pyLoad' },
 		usableAsTool: true,
 		inputs: [NodeConnectionTypes.Main],
@@ -33,6 +33,8 @@ export class Pyload implements INodeType {
 				type: 'options',
 				noDataExpression: true,
 				options: [
+					{ name: 'Get Collector', value: 'getCollector', action: 'Get the link collector' },
+					{ name: 'Get Config', value: 'getConfig', action: 'Get the configuration' },
 					{ name: 'Get Downloads', value: 'getDownloads', action: 'Get active downloads' },
 					{ name: 'Get Queue', value: 'getQueue', action: 'Get the download queue' },
 					{ name: 'Get Server Status', value: 'getStatus', action: 'Get the server status' },
@@ -47,7 +49,10 @@ export class Pyload implements INodeType {
 		const items = this.getInputData();
 		const returnData: INodeExecutionData[] = [];
 
+		// pyLoad /api/<method> — all read methods are GET.
 		const METHOD_BY_OP: Record<string, string> = {
+			getCollector: 'getCollector',
+			getConfig: 'getConfig',
 			getDownloads: 'statusDownloads',
 			getQueue: 'getQueue',
 			getStatus: 'statusServer',
@@ -67,29 +72,10 @@ export class Pyload implements INodeType {
 					});
 				}
 
-				// pyLoad uses a login session cookie.
-				const form = `username=${encodeURIComponent(credentials.username as string)}&password=${encodeURIComponent(credentials.password as string)}`;
-				const login = await this.helpers.httpRequest({
-					method: 'POST' as IHttpRequestMethods,
-					baseURL,
-					url: '/api/login',
-					body: form,
-					headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-					json: false,
-					returnFullResponse: true,
-				} as IHttpRequestOptions);
-
-				const setCookie = login.headers['set-cookie'] as string[] | string | undefined;
-				const cookie = (Array.isArray(setCookie) ? setCookie : [setCookie ?? ''])
-					.map((c) => (c ?? '').split(';')[0])
-					.filter(Boolean)
-					.join('; ');
-
-				const response = await this.helpers.httpRequest({
-					method: 'POST' as IHttpRequestMethods,
+				const response = await this.helpers.httpRequestWithAuthentication.call(this, 'pyloadApi', {
+					method: 'GET' as IHttpRequestMethods,
 					baseURL,
 					url: `/api/${method}`,
-					headers: { Cookie: cookie },
 					json: true,
 				} as IHttpRequestOptions);
 
