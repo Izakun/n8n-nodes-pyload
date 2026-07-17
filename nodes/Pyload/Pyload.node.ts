@@ -14,9 +14,9 @@ import {
 
 export class Pyload implements INodeType {
 	description: INodeTypeDescription = {
-		displayName: 'pyLoad',
+		displayName: 'PyLoad',
 		name: 'pyload',
-		icon: { light: 'file:pyload.svg', dark: 'file:pyload.svg' },
+		icon: { light: 'file:pyload.svg', dark: 'file:pyload.dark.svg' },
 		group: ['transform'],
 		version: 1,
 		subtitle: '={{$parameter["operation"]}}',
