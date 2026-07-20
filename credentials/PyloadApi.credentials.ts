@@ -14,9 +14,6 @@ export class PyloadApi implements ICredentialType {
 
 	documentationUrl = 'https://docs.pyload.net/';
 
-	// Current pyLoad (pyload-ng) authenticates the /api/* endpoints with an API
-	// key sent as X-API-Key (generated in the web UI, starts with "pl_"). The old
-	// /api/login session flow is obsolete on recent builds.
 	properties: INodeProperties[] = [
 		{
 			displayName: 'Base URL',
@@ -24,32 +21,40 @@ export class PyloadApi implements ICredentialType {
 			type: 'string',
 			default: 'http://pyload:8000',
 			required: true,
-			description: 'Base URL of the pyLoad instance (e.g. http://pyload:8000). No trailing slash.',
+			description: 'Base URL of the pyLoad web UI (e.g. http://pyload:8000). No trailing slash.',
 		},
 		{
-			displayName: 'API Key',
-			name: 'apiKey',
+			displayName: 'Username',
+			name: 'username',
+			type: 'string',
+			default: 'pyload',
+			required: true,
+			description: 'pyLoad web UI username',
+		},
+		{
+			displayName: 'Password',
+			name: 'password',
 			type: 'string',
 			typeOptions: { password: true },
 			default: '',
 			required: true,
-			description: 'pyLoad API key (generated in the web UI, starts with "pl_")',
+			description: 'pyLoad web UI password',
 		},
 	];
 
+	// pyLoad (pyload-ng) authenticates its /api/* endpoints with a session cookie
+	// obtained from the CSRF-protected web login; the node performs that flow, so
+	// there is no static header to inject here.
 	authenticate: IAuthenticateGeneric = {
 		type: 'generic',
-		properties: {
-			headers: {
-				'X-API-Key': '={{$credentials.apiKey}}',
-			},
-		},
+		properties: {},
 	};
 
 	test: ICredentialTestRequest = {
 		request: {
+			method: 'GET',
 			baseURL: '={{$credentials.baseUrl}}',
-			url: '/api/getServerVersion',
+			url: '/login',
 		},
 	};
 }
